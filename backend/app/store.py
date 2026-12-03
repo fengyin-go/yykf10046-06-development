@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+from typing import Any
 
 from app.seed import SEED_ROWS
 
@@ -65,6 +66,30 @@ class Store:
 
     def find(self, module, entry_id):
         return next((row for row in self.rows(module) if row["id"] == entry_id), None)
+
+    def write_rows(self, module: str, rows: list[dict[str, Any]]) -> None:
+        """整表写回一个模块。
+
+        若当前调用正处于某个 ``edit`` 事务中，则复用同一连接与事务，
+        这样跨模块的业务更正（如办结候选单时回写分类树）能与主记录同批提交；
+        否则自行开启一个短事务。
+        """
+        encoded = json.dumps(rows, ensure_ascii=False)
+        active = self.active.get()
+        if active is not None:
+            db, _current, _records = active
+            db.execute(
+                "INSERT INTO modules (name, records) VALUES (?, ?) "
+                "ON CONFLICT(name) DO UPDATE SET records = excluded.records",
+                (module, encoded),
+            )
+            return
+        with closing(self.connect()) as db, db:
+            db.execute(
+                "INSERT INTO modules (name, records) VALUES (?, ?) "
+                "ON CONFLICT(name) DO UPDATE SET records = excluded.records",
+                (module, encoded),
+            )
 
     def overview(self):
         with closing(self.connect()) as db:

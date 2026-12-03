@@ -24,7 +24,12 @@ class ReviewService(BaseModuleService):
                 return row
         return None
 
-    def _run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def _run_action(
+        self,
+        entry_id: int,
+        action: str,
+        payload: Any | None = None,
+    ) -> tuple[dict[str, Any] | None, str]:
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
             return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
@@ -32,10 +37,17 @@ class ReviewService(BaseModuleService):
         if target is None:
             return None, f"动作「{action}」不属于{self.MODULE}可执行范围"
         if target == "已确认":
-            pred = self.find_prediction(str(entry.get("预测编号", "")))
+            predictions = store.rows("prediction")
+            pred = next(
+                (row for row in predictions
+                 if str(row.get("案例编号", "")) == str(entry.get("预测编号", ""))),
+                None,
+            )
             if pred is None:
                 return None, f"未找到预测编号 {entry.get('预测编号')} 的关联预测"
             pred["status"] = "已确认"
+            pred["pending"] = False
+            store.write_rows("prediction", predictions)
         entry["status"] = target
         entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS

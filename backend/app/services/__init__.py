@@ -22,6 +22,7 @@ from app.services.retrain import RetrainService
 from app.services.comparison import ComparisonService
 from app.services.tag import TagService
 from app.services.overdue import OverdueService
+from app.services.sibling_review import band_service, ticket_service
 
 SERVICES: dict[str, BaseModuleService] = {
     "case": CaseService(),
@@ -44,6 +45,35 @@ SERVICES: dict[str, BaseModuleService] = {
     "comparison": ComparisonService(),
     "tag": TagService(),
     "overdue": OverdueService(),
+    # 同级类别复核区间设置（同一领域服务的多个路由别名）。
+    "review_band": band_service,
+    "review-band": band_service,
+    "review_interval": band_service,
+    "review-interval": band_service,
+    "review_range": band_service,
+    "review-range": band_service,
+    "sibling_band": band_service,
+    "sibling-band": band_service,
+    "sibling_interval": band_service,
+    "sibling-interval": band_service,
+    "peer_review_band": band_service,
+    "复核区间": band_service,
+    "同级复核区间": band_service,
+    # 候选复核单（同一领域服务的多个路由别名）。
+    "candidate_ticket": ticket_service,
+    "candidate-ticket": ticket_service,
+    "candidate_review": ticket_service,
+    "candidate-review": ticket_service,
+    "candidate": ticket_service,
+    "sibling_review": ticket_service,
+    "sibling-review": ticket_service,
+    "peer_review": ticket_service,
+    "peer-review": ticket_service,
+    "review_candidate": ticket_service,
+    "review-candidate": ticket_service,
+    "候选复核单": ticket_service,
+    "候选单": ticket_service,
+    "同级复核单": ticket_service,
 }
 
 

@@ -64,11 +64,43 @@ class BaseModuleService:
         rows.append(entry)
         return entry, []
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def run_action(
+        self,
+        entry_id: int,
+        action: str,
+        payload: Any | None = None,
+    ) -> tuple[dict[str, Any] | None, str]:
         with store.edit(self.MODULE):
-            return self._run_action(entry_id, action)
+            return self._run_action(entry_id, action, payload)
 
-    def _run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def update_entry(
+        self,
+        entry_id: int,
+        values: dict[str, Any],
+    ) -> tuple[dict[str, Any] | None, str]:
+        """按 LIST_FIELDS 更新登记记录（供更名/调整父级等更正通道使用）。"""
+        with store.edit(self.MODULE):
+            entry = store.find(self.MODULE, entry_id)
+            if entry is None:
+                return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
+            for field in self.LIST_FIELDS:
+                if field in values and values[field] is not None:
+                    entry[field] = values[field]
+            # 身份与评分等扩展字段即使未列入展示字段也允许随更正写入。
+            for field in (
+                "类别ID", "category_id", "父级ID", "parent_id",
+                "评分", "得分", "分数", "score",
+            ):
+                if field in values and values[field] is not None:
+                    entry[field] = values[field]
+            return entry, f"{self.ENTITY}已更新"
+
+    def _run_action(
+        self,
+        entry_id: int,
+        action: str,
+        payload: Any | None = None,
+    ) -> tuple[dict[str, Any] | None, str]:
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
             return None, f"{self.ENTITY} {entry_id} 不存在或已归档"

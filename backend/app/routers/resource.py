@@ -92,7 +92,32 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 
 
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
-def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
+def run_action(
+    module: str,
+    entry_id: int,
+    payload: ActionPayload,
+    selected_category_id: str | None = Query(default=None),
+    choice: str | None = Query(default=None),
+) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
+    # 允许通过查询参数携带办结选择，兼容不支持请求体扩展的调用方。
+    selection = selected_category_id or choice
+    if selection is not None:
+        payload.values = {**payload.values, "selected_category_id": selection}
+    entry, message = service.run_action(entry_id, payload.action.strip(), payload)
+    return ActionResult(ok=entry is not None, message=message, entry=entry)
+
+
+@router.patch("/{module}/{entry_id}", response_model=ActionResult)
+def update_entry(module: str, entry_id: int, payload: EntryPayload) -> ActionResult:
+    """通用更正通道：更名、调整父级等树变更通过 PATCH/PUT 写入对应模块。"""
+    service = require_service(module)
+    entry, message = service.update_entry(entry_id, payload.values)
+    return ActionResult(ok=entry is not None, message=message, entry=entry)
+
+
+@router.put("/{module}/{entry_id}", response_model=ActionResult)
+def replace_entry(module: str, entry_id: int, payload: EntryPayload) -> ActionResult:
+    service = require_service(module)
+    entry, message = service.update_entry(entry_id, payload.values)
     return ActionResult(ok=entry is not None, message=message, entry=entry)
